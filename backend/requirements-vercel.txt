@@ -1,0 +1,11 @@
+# Slim install for Vercel Functions (no local torch / Chroma / ST).
+# Full AI indexing still requires a local or always-on backend with requirements.txt.
+fastapi==0.115.12
+uvicorn==0.34.2
+pydantic==2.11.4
+SQLAlchemy==2.0.40
+PyMuPDF==1.25.5
+httpx==0.28.1
+python-multipart==0.0.20
+rank-bm25==0.2.2
+numpy==2.2.6

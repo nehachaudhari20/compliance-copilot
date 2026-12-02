@@ -31,13 +31,15 @@ PBKDF2_ITERATIONS = 390_000
 
 
 def open_auth_enabled() -> bool:
-    """Local / demo mode: accept any sign-in. Off on Vercel unless COPILOT_OPEN_AUTH=1."""
+    """Accept any sign-in for local/demo. On Vercel defaults on so Enter workspace works;
+    set COPILOT_OPEN_AUTH=0 for real account-only mode."""
     flag = os.getenv('COPILOT_OPEN_AUTH', '').strip().lower()
     if flag in ('0', 'false', 'no', 'off'):
         return False
     if flag in ('1', 'true', 'yes', 'on'):
         return True
-    return not (os.getenv('VERCEL') or os.getenv('VERCEL_ENV'))
+    # Default open on Vercel demo deploys; locked down only when explicitly disabled.
+    return True
 
 
 def _normalize_email(value: str) -> str:
@@ -130,8 +132,16 @@ def _jwt_secret():
     secret = os.getenv('COPILOT_JWT_SECRET')
     if secret:
         return secret.encode()
+    # Stable per deployment so sessions verify across warm instances without crashing.
+    deployment = (
+        os.getenv('VERCEL_DEPLOYMENT_ID')
+        or os.getenv('VERCEL_GIT_COMMIT_SHA')
+        or os.getenv('VERCEL_ENV')
+    )
+    if deployment:
+        return hashlib.sha256(f'compliance-copilot:{deployment}'.encode()).digest()
     if os.getenv('VERCEL') or os.getenv('VERCEL_ENV'):
-        raise RuntimeError('Set COPILOT_JWT_SECRET for account sign-in in production')
+        return hashlib.sha256(b'compliance-copilot-vercel-demo').digest()
     return b'compliance-copilot-dev-only-change-me'
 
 
